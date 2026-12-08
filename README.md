@@ -11,10 +11,24 @@ Practical exam repository for **AWDF / ITUE301 (Set B)** (`D25DIT083`). This `RE
 ## Tech Stack
 
 - **Frontend**: React, Vite, React Router (`react-router-dom`)
-- **Backend**: Express.js, JWT, bcrypt, `node-cache`, Node.js `EventEmitter` *(Tasks 3–5)*
-- **Database**: MongoDB with Mongoose *(Tasks 3–5)*
+- **Backend**: Express.js, Mongoose, JWT (`jsonwebtoken`), `bcryptjs`, `cors`, `dotenv`
+- **Database**: MongoDB with Mongoose
 
 ## Setup & Run Instructions
+
+### MongoDB Setup
+
+1. Ensure MongoDB Community Server is running locally on `mongodb://127.0.0.1:27017` (or use a MongoDB Atlas connection string).
+2. Set `MONGO_URI` in `.env` (for example `MONGO_URI=mongodb://127.0.0.1:27017/medislot`).
+
+### Backend (`server/`)
+
+```bash
+cd server
+cp .env.example .env
+npm install
+npm start        # or: node server.js
+```
 
 ### Frontend (`client/`)
 
@@ -34,13 +48,18 @@ npm run build
 
 ## Environment Variables
 
-### Root (`.env.example`)
+### Backend (`.env.example` / `server/.env.example`)
 - `PORT` — Backend server port (default `5000`)
 - `MONGO_URI` — MongoDB connection string
 - `JWT_SECRET` — Secret key for signing JWTs
 
 ### Frontend (`client/.env.example`)
 - `VITE_API_URL` — Backend API base URL (e.g. `http://localhost:5000`)
+
+## API Architecture (Richardson Maturity Model)
+
+- **Level Reached**: **Level 2 (HTTP Verbs & Status Codes)**
+- **Justification**: The API exposes distinct resource-oriented URIs (`/api/v1/doctors`, `/api/v1/appointments`, `/api/v1/auth/login`) and uses appropriate HTTP methods (`GET`, `POST`, `PATCH`) together with semantic HTTP status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`). It does not embed hypermedia HATEOAS `_links` in responses, so it sits at Level 2 rather than Level 3.
 
 ## Performance Measurements
 
@@ -60,34 +79,55 @@ D25DIT083_AWDF_EXAM/
 ├── .env.example
 ├── .gitignore
 ├── README.md
-└── client/
+├── client/
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   └── src/
+│       ├── App.jsx
+│       ├── index.css
+│       ├── main.jsx
+│       ├── config/
+│       │   └── api.js
+│       ├── styles/
+│       │   └── tokens.css
+│       ├── context/
+│       │   └── AuthContext.jsx
+│       ├── components/
+│       │   ├── AppointmentCard.jsx
+│       │   ├── NavBar.jsx
+│       │   └── ProtectedRoute.jsx
+│       └── pages/
+│           ├── BookAppointmentPage.jsx
+│           ├── DoctorPanel.jsx
+│           ├── LoginPage.jsx
+│           └── MyAppointmentsPage.jsx
+└── server/
     ├── .env.example
-    ├── index.html
     ├── package.json
-    ├── vite.config.js
-    └── src/
-        ├── App.jsx
-        ├── index.css
-        ├── main.jsx
-        ├── config/
-        │   └── api.js
-        ├── styles/
-        │   └── tokens.css
-        ├── context/
-        │   └── AuthContext.jsx
-        ├── components/
-        │   ├── AppointmentCard.jsx
-        │   ├── NavBar.jsx
-        │   └── ProtectedRoute.jsx
-        └── pages/
-            ├── BookAppointmentPage.jsx
-            ├── DoctorPanel.jsx
-            ├── LoginPage.jsx
-            └── MyAppointmentsPage.jsx
+    ├── server.js
+    ├── config/
+    │   └── db.js
+    ├── middleware/
+    │   ├── authGuard.js
+    │   ├── authorize.js
+    │   ├── errorHandler.js
+    │   ├── requestLogger.js
+    │   └── validateAppointment.js
+    ├── models/
+    │   ├── Appointment.js
+    │   ├── Doctor.js
+    │   └── User.js
+    └── routes/
+        ├── appointmentRoutes.js
+        ├── authRoutes.js
+        └── doctorRoutes.js
 ```
 
 ## Task Progress
 
 - **Phase 0**: Initial repository setup (`chore: initial project setup`)
-- **Task 1**: React component architecture, routing, `AuthContext`, `AppointmentCard` (`feat(task-1): ...`)
+- **Task 1**: React component architecture, routing, `AuthContext`, `AppointmentCard`
 - **Task 2**: API consumption (`VITE_API_URL`), client-side filters, `React.lazy` + `Suspense` bundle measurement
+- **Task 3**: Express REST API (8 endpoints), middleware pipeline (`requestLogger`, `authGuard`, `authorize`, `validateAppointment`, 404/error handlers), JWT + bcrypt auth, Richardson Maturity Model analysis
