@@ -38,7 +38,7 @@ export default function App() {
                 path="/doctor"
                 element={
                   <ProtectedRoute requiredRole="doctor">
-                    <Suspense fallback={<div className="alert alert-info">Loading Doctor Panel...</div>}>
+                    <Suspense fallback={<div className="alert alert-info">Loading doctor tools…</div>}>
                       <DoctorPanel />
                     </Suspense>
                   </ProtectedRoute>

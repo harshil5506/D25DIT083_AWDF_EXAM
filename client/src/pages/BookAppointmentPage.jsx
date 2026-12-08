@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { apiUrl } from '../config/api';
 import { useAuth } from '../context/AuthContext';
 
 const TIME_SLOTS = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30'];
 
 export default function BookAppointmentPage() {
-  const { token } = useAuth();
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
 
   const [doctors, setDoctors] = useState([]);
   const [loadingDoctors, setLoadingDoctors] = useState(true);
@@ -27,9 +30,14 @@ export default function BookAppointmentPage() {
       setLoadingDoctors(true);
       setDoctorsError('');
       try {
-        const res = await fetch('/api/v1/doctors', {
+        const res = await fetch(apiUrl('/api/v1/doctors'), {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
+        if (res.status === 401) {
+          logout();
+          navigate('/');
+          return;
+        }
         const data = await res.json();
         if (!res.ok) {
           throw new Error(data.message || 'Failed to load doctors.');
@@ -56,7 +64,7 @@ export default function BookAppointmentPage() {
     return () => {
       ignore = true;
     };
-  }, [token]);
+  }, [token, logout, navigate]);
 
   // Derived during render (never stored in separate state)
   const selectedDoctor = doctors.find((doc) => (doc._id || doc.id) === doctorId);
@@ -78,7 +86,7 @@ export default function BookAppointmentPage() {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/v1/appointments', {
+      const res = await fetch(apiUrl('/api/v1/appointments'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -91,6 +99,11 @@ export default function BookAppointmentPage() {
           visitType,
         }),
       });
+      if (res.status === 401) {
+        logout();
+        navigate('/');
+        return;
+      }
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.message || 'Could not book appointment.');
@@ -223,9 +236,7 @@ export default function BookAppointmentPage() {
           <div className="fee-banner" aria-live="polite">
             <div>
               <span className="meta-label">Consultation Summary</span>
-              <span style={{ fontWeight: 600 }}>
-                Payable fee: ₹{payableFee}
-              </span>
+              <span style={{ fontWeight: 600 }}>Payable fee: ₹{payableFee}</span>
             </div>
             <span className="fee-amount">₹{payableFee}</span>
           </div>
