@@ -1,0 +1,48 @@
+:root {
+  /* Color Palette: Editorial Warm Clinical Minimalism */
+  --bg-canvas: #faf8f4;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2efe9;
+  --bg-forest: #133a2e;
+  --bg-forest-hover: #0e2c23;
+
+  --text-primary: #1a1f1c;
+  --text-secondary: #535c57;
+  --text-muted: #7a827d;
+  --text-inverse: #faf8f4;
+
+  --accent-primary: #c85a32;
+  --accent-primary-hover: #b04b26;
+  --accent-soft: #fdf0eb;
+
+  --border-hairline: #e4dfd6;
+  --border-strong: #c9c2b6;
+
+  /* Status Badge Colors (Task 1 spec) */
+  --status-booked-bg: #e6f0fa;
+  --status-booked-text: #1d5fa7;
+  --status-checkedin-bg: #e2f5f3;
+  --status-checkedin-text: #0f766e;
+  --status-consultation-bg: #fff2e2;
+  --status-consultation-text: #c25e00;
+  --status-completed-bg: #e7f6ec;
+  --status-completed-text: #1b7a3d;
+  --status-cancelled-bg: #eff0f1;
+  --status-cancelled-text: #596068;
+
+  /* Typography */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Spacing & Radius */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 2px 12px rgba(19, 58, 46, 0.05);
+  --shadow-elevated: 0 10px 30px rgba(19, 58, 46, 0.08);
+
+  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
