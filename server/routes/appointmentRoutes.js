@@ -110,6 +110,29 @@ router.get('/my', authGuard, authorize('patient'), async (req, res, next) => {
   }
 });
 
+router.get('/queue', authGuard, authorize('doctor'), async (req, res, next) => {
+  try {
+    const appointments = await Appointment.find()
+      .sort({ date: 1, timeSlot: 1, createdAt: -1 })
+      .populate('patientId', 'name email')
+      .populate('doctorId', 'name specialization')
+      .lean();
+
+    const formatted = appointments.map((appt) => ({
+      ...appt,
+      patientName: appt.patientId?.name || 'Patient',
+      doctorName: appt.doctorId?.name || 'Doctor',
+    }));
+
+    return res.status(200).json({
+      success: true,
+      appointments: formatted,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.patch('/:id/cancel', authGuard, async (req, res, next) => {
   try {
     const { id } = req.params;

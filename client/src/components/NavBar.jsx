@@ -23,11 +23,16 @@ export default function NavBar() {
 
         <nav className="nav-links" aria-label="Primary navigation">
           {!token && (
-            <Link to="/" className={isActive('/')}>
-              Login
-            </Link>
+            <>
+              <Link to="/" className={isActive('/')}>
+                Login
+              </Link>
+              <Link to="/register" className={isActive('/register')}>
+                Register
+              </Link>
+            </>
           )}
-          {token && (
+          {token && role !== 'doctor' && (
             <>
               <Link to="/book" className={isActive('/book')}>
                 Book Appointment
@@ -35,12 +40,12 @@ export default function NavBar() {
               <Link to="/my-appointments" className={isActive('/my-appointments')}>
                 My Appointments
               </Link>
-              {role === 'doctor' && (
-                <Link to="/doctor" className={isActive('/doctor')}>
-                  Doctor Panel
-                </Link>
-              )}
             </>
+          )}
+          {token && role === 'doctor' && (
+            <Link to="/doctor" className={isActive('/doctor')}>
+              Doctor Panel
+            </Link>
           )}
         </nav>
 

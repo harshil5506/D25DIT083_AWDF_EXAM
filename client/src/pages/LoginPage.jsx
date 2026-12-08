@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiUrl } from '../config/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -115,6 +115,13 @@ export default function LoginPage() {
           {loading ? 'Signing in...' : 'Sign In'}
         </button>
       </form>
+
+      <p style={{ marginTop: '1.25rem', marginBottom: 0, fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+        New patient?{' '}
+        <Link to="/register" style={{ color: 'var(--bg-primary)', fontWeight: 600, textDecoration: 'underline' }}>
+          Create an account
+        </Link>
+      </p>
     </section>
   );
 }

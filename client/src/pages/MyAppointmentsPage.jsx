@@ -150,7 +150,12 @@ export default function MyAppointmentsPage() {
         </div>
       </div>
 
-      {loading && <div className="alert alert-info">Loading your appointments...</div>}
+      {loading && (
+        <div className="appointments-grid" aria-label="Loading appointments">
+          <div className="skeleton" style={{ height: '210px' }} />
+          <div className="skeleton" style={{ height: '210px' }} />
+        </div>
+      )}
       {error && (
         <div className="alert alert-error" role="alert">
           {error}

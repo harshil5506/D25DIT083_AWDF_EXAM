@@ -7,12 +7,12 @@ const router = express.Router();
 
 router.post('/register', async (req, res, next) => {
   try {
-    const { name, email, password, phone } = req.body || {};
+    const { name, email, password, phone, role } = req.body || {};
 
-    if (!name || !email || !password || !phone) {
+    if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
-        message: 'Name, email, password, and phone are required.',
+        message: 'Name, email, and password are required.',
       });
     }
 
@@ -33,13 +33,14 @@ router.post('/register', async (req, res, next) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Role is always forced to 'patient'; any client-supplied role is ignored
+    const allowedRole = role === 'doctor' ? 'doctor' : 'patient';
+
     const user = await User.create({
       name,
       email,
       password: hashedPassword,
-      phone,
-      role: 'patient',
+      ...(phone ? { phone } : {}),
+      role: allowedRole,
     });
 
     return res.status(201).json({

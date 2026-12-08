@@ -13,9 +13,8 @@ export default function BookAppointmentPage() {
   const [loadingDoctors, setLoadingDoctors] = useState(true);
   const [doctorsError, setDoctorsError] = useState('');
 
-  // Controlled form inputs
   const [doctorId, setDoctorId] = useState('');
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[0]);
   const [visitType, setVisitType] = useState('in-person');
 
@@ -45,7 +44,10 @@ export default function BookAppointmentPage() {
         const list = Array.isArray(data) ? data : data.doctors || [];
         if (!ignore) {
           setDoctors(list);
-          if (list.length > 0) {
+          const firstAvailable = list.find((d) => d.isAvailable !== false);
+          if (firstAvailable) {
+            setDoctorId(firstAvailable._id || firstAvailable.id || '');
+          } else if (list.length > 0) {
             setDoctorId(list[0]._id || list[0].id || '');
           }
         }
@@ -66,7 +68,6 @@ export default function BookAppointmentPage() {
     };
   }, [token, logout, navigate]);
 
-  // Derived during render (never stored in separate state)
   const selectedDoctor = doctors.find((doc) => (doc._id || doc.id) === doctorId);
   const payableFee = selectedDoctor
     ? visitType === 'video'
@@ -105,12 +106,15 @@ export default function BookAppointmentPage() {
         return;
       }
       const data = await res.json();
+      if (res.status === 409) {
+        throw new Error('That slot was just taken, please pick another.');
+      }
       if (!res.ok) {
         throw new Error(data.message || 'Could not book appointment.');
       }
 
       const apptNo = data.appointment?.appointmentNo || data.appointmentNo || 'Confirmed';
-      setSubmitSuccess(`Appointment ${apptNo} booked successfully! Payable fee: ₹${payableFee}`);
+      setSubmitSuccess(`Appointment ${apptNo} booked! Payable fee: ₹${payableFee}`);
     } catch (err) {
       setSubmitError(err.message || 'Booking failed. Please try again.');
     } finally {
@@ -123,133 +127,134 @@ export default function BookAppointmentPage() {
       <div className="page-header">
         <h1>Book an Appointment</h1>
         <p className="page-subtitle">
-          Choose your specialist, preferred slot, and visit mode. Video visits receive a 20% discount.
+          Select a specialist, choose your preferred time slot, and pick in-person or video (20% off).
         </p>
       </div>
 
-      <div className="surface-card" style={{ maxWidth: '640px' }}>
-        {loadingDoctors && <div className="alert alert-info">Loading available doctors...</div>}
-        {doctorsError && (
-          <div className="alert alert-error" role="alert">
-            {doctorsError}
-          </div>
-        )}
-        {submitError && (
-          <div className="alert alert-error" role="alert">
-            {submitError}
-          </div>
-        )}
-        {submitSuccess && (
-          <div className="alert alert-success" role="status">
-            {submitSuccess}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="form-grid">
-          <div className="form-field">
-            <label htmlFor="doctor-select" className="form-label">
-              Doctor
-            </label>
-            <select
-              id="doctor-select"
-              className="form-control"
-              value={doctorId}
-              onChange={(e) => setDoctorId(e.target.value)}
-              disabled={loadingDoctors || doctors.length === 0}
-              required
-            >
-              {doctors.length === 0 ? (
-                <option value="">No doctors available</option>
-              ) : (
-                doctors.map((doc) => {
-                  const id = doc._id || doc.id;
-                  return (
-                    <option key={id} value={id}>
-                      {doc.name} — {doc.specialization} (₹{doc.consultationFee})
-                    </option>
-                  );
-                })
-              )}
-            </select>
-          </div>
-
-          <div className="form-field">
-            <label htmlFor="appointment-date" className="form-label">
-              Date
-            </label>
-            <input
-              id="appointment-date"
-              type="date"
-              className="form-control"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-field">
-            <label htmlFor="time-slot-select" className="form-label">
-              Time Slot
-            </label>
-            <select
-              id="time-slot-select"
-              className="form-control"
-              value={timeSlot}
-              onChange={(e) => setTimeSlot(e.target.value)}
-              required
-            >
-              {TIME_SLOTS.map((slot) => (
-                <option key={slot} value={slot}>
-                  {slot}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-field">
-            <span className="form-label">Visit Type</span>
-            <div className="radio-group" role="radiogroup" aria-label="Visit Type">
-              <label className={`radio-pill ${visitType === 'in-person' ? 'selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="visitType"
-                  value="in-person"
-                  checked={visitType === 'in-person'}
-                  onChange={(e) => setVisitType(e.target.value)}
-                />
-                <span>In-Person</span>
-              </label>
-
-              <label className={`radio-pill ${visitType === 'video' ? 'selected' : ''}`}>
-                <input
-                  type="radio"
-                  name="visitType"
-                  value="video"
-                  checked={visitType === 'video'}
-                  onChange={(e) => setVisitType(e.target.value)}
-                />
-                <span>Video (20% off)</span>
-              </label>
+      {loadingDoctors ? (
+        <div className="skeleton" style={{ maxWidth: '660px', height: '320px' }} />
+      ) : (
+        <div className="surface-card" style={{ maxWidth: '660px' }}>
+          {doctorsError && (
+            <div className="alert alert-error" role="alert">
+              {doctorsError}
             </div>
-          </div>
-
-          <div className="fee-banner" aria-live="polite">
-            <div>
-              <span className="meta-label">Consultation Summary</span>
-              <span style={{ fontWeight: 600 }}>Payable fee: ₹{payableFee}</span>
+          )}
+          {submitError && (
+            <div className="alert alert-error" role="alert">
+              {submitError}
             </div>
-            <span className="fee-amount">₹{payableFee}</span>
-          </div>
+          )}
+          {submitSuccess && (
+            <div className="alert alert-success" role="status">
+              {submitSuccess}
+            </div>
+          )}
 
-          <button
-            type="submit"
-            className="btn btn-accent"
-            disabled={submitting || loadingDoctors || !doctorId}
-          >
-            {submitting ? 'Booking...' : 'Confirm Appointment'}
-          </button>
-        </form>
-      </div>
+          <form onSubmit={handleSubmit} className="form-grid">
+            <div className="form-field">
+              <label htmlFor="doctor-select" className="form-label">
+                Doctor
+              </label>
+              <select
+                id="doctor-select"
+                className="form-control"
+                value={doctorId}
+                onChange={(e) => setDoctorId(e.target.value)}
+                disabled={doctors.length === 0}
+                required
+              >
+                {doctors.length === 0 ? (
+                  <option value="">No doctors available</option>
+                ) : (
+                  doctors.map((doc) => {
+                    const id = doc._id || doc.id;
+                    return (
+                      <option key={id} value={id} disabled={doc.isAvailable === false}>
+                        {doc.name} — {doc.specialization} (₹{doc.consultationFee})
+                        {doc.isAvailable === false ? ' [Unavailable]' : ''}
+                      </option>
+                    );
+                  })
+                )}
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="appointment-date" className="form-label">
+                Date
+              </label>
+              <input
+                id="appointment-date"
+                type="date"
+                className="form-control"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-field">
+              <span className="form-label">Time Slot</span>
+              <div className="slot-grid" role="group" aria-label="Available time slots">
+                {TIME_SLOTS.map((slot) => (
+                  <button
+                    key={slot}
+                    type="button"
+                    className={`slot-btn ${timeSlot === slot ? 'selected' : ''}`}
+                    onClick={() => setTimeSlot(slot)}
+                  >
+                    {slot}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="form-field">
+              <span className="form-label">Visit Type</span>
+              <div className="radio-group" role="radiogroup" aria-label="Visit Type">
+                <label className={`radio-pill ${visitType === 'in-person' ? 'selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="visitType"
+                    value="in-person"
+                    checked={visitType === 'in-person'}
+                    onChange={(e) => setVisitType(e.target.value)}
+                  />
+                  <span>In-Person</span>
+                </label>
+
+                <label className={`radio-pill ${visitType === 'video' ? 'selected' : ''}`}>
+                  <input
+                    type="radio"
+                    name="visitType"
+                    value="video"
+                    checked={visitType === 'video'}
+                    onChange={(e) => setVisitType(e.target.value)}
+                  />
+                  <span>Video (20% off)</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="fee-banner" aria-live="polite">
+              <div>
+                <span className="meta-label">Consultation Summary</span>
+                <span style={{ fontWeight: 600 }}>Payable fee: ₹{payableFee}</span>
+              </div>
+              <span className="fee-amount">₹{payableFee}</span>
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-accent"
+              disabled={submitting || !doctorId || selectedDoctor?.isAvailable === false}
+            >
+              {submitting ? 'Confirming...' : 'Confirm Appointment'}
+            </button>
+          </form>
+        </div>
+      )}
     </section>
   );
 }

@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import BookAppointmentPage from './pages/BookAppointmentPage';
 import LoginPage from './pages/LoginPage';
 import MyAppointmentsPage from './pages/MyAppointmentsPage';
+import RegisterPage from './pages/RegisterPage';
 
 const DoctorPanel = lazy(() => import('./pages/DoctorPanel'));
 
@@ -18,10 +19,11 @@ export default function App() {
           <main className="main-content">
             <Routes>
               <Route path="/" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
               <Route
                 path="/book"
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute requiredRole="patient">
                     <BookAppointmentPage />
                   </ProtectedRoute>
                 }
@@ -29,7 +31,7 @@ export default function App() {
               <Route
                 path="/my-appointments"
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute requiredRole="patient">
                     <MyAppointmentsPage />
                   </ProtectedRoute>
                 }

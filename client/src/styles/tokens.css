@@ -1,48 +1,50 @@
 :root {
-  /* Color Palette: Editorial Warm Clinical Minimalism */
-  --bg-canvas: #faf8f4;
+  /* MediSlot Design System */
+  --bg-canvas: #faf6ef;
   --bg-surface: #ffffff;
-  --bg-subtle: #f2efe9;
-  --bg-forest: #133a2e;
-  --bg-forest-hover: #0e2c23;
+  --bg-subtle: #f3ede2;
+  --bg-primary: #3f6b5a;
+  --bg-primary-hover: #335849;
 
-  --text-primary: #1a1f1c;
-  --text-secondary: #535c57;
-  --text-muted: #7a827d;
-  --text-inverse: #faf8f4;
+  --text-primary: #2b2b2b;
+  --text-secondary: #5a5a5a;
+  --text-muted: #767676;
+  --text-inverse: #faf6ef;
 
-  --accent-primary: #c85a32;
-  --accent-primary-hover: #b04b26;
-  --accent-soft: #fdf0eb;
+  --accent-primary: #d9805f;
+  --accent-primary-hover: #c56c4b;
+  --accent-soft: #fdf1ec;
 
-  --border-hairline: #e4dfd6;
-  --border-strong: #c9c2b6;
+  --border-hairline: #e7dfd1;
+  --border-strong: #cfc4b2;
 
-  /* Status Badge Colors (Task 1 spec) */
-  --status-booked-bg: #e6f0fa;
-  --status-booked-text: #1d5fa7;
-  --status-checkedin-bg: #e2f5f3;
-  --status-checkedin-text: #0f766e;
-  --status-consultation-bg: #fff2e2;
-  --status-consultation-text: #c25e00;
-  --status-completed-bg: #e7f6ec;
-  --status-completed-text: #1b7a3d;
-  --status-cancelled-bg: #eff0f1;
-  --status-cancelled-text: #596068;
+  /* Status Pill Colors */
+  --status-booked-bg: #f0f1f3;
+  --status-booked-text: #8a8f98;
+  --status-checkedin-bg: #fdf5de;
+  --status-checkedin-text: #a57400;
+  --status-checkedin-dot: #e0a100;
+  --status-consultation-bg: #eaf2fc;
+  --status-consultation-text: #275fa8;
+  --status-consultation-dot: #3b7dd8;
+  --status-completed-bg: #e7f5ee;
+  --status-completed-text: #216b42;
+  --status-completed-dot: #2e8b57;
+  --status-cancelled-bg: #fbeceb;
+  --status-cancelled-text: #c8453b;
 
   /* Typography */
   --font-display: 'Fraunces', Georgia, serif;
-  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* Spacing & Radius */
-  --radius-sm: 6px;
+  --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 18px;
+  --radius-2xl: 18px;
   --radius-pill: 999px;
 
-  --shadow-card: 0 2px 12px rgba(19, 58, 46, 0.05);
-  --shadow-elevated: 0 10px 30px rgba(19, 58, 46, 0.08);
+  --shadow-soft: 0 4px 20px rgba(43, 43, 43, 0.05);
+  --shadow-elevated: 0 10px 28px rgba(63, 107, 90, 0.1);
 
-  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 150ms ease;
 }

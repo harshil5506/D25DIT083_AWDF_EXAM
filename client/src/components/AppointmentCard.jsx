@@ -1,34 +1,43 @@
 const STATUS_COLOR_MAP = {
   booked: {
     bg: 'var(--status-booked-bg)',
-    text: 'var(--status-booked-text)',
+    text: '#52565e',
+    dot: '#8a8f98',
     label: 'Booked',
+    step: 1,
   },
   'checked-in': {
     bg: 'var(--status-checkedin-bg)',
     text: 'var(--status-checkedin-text)',
+    dot: '#e0a100',
     label: 'Checked In',
+    step: 2,
   },
   'in-consultation': {
     bg: 'var(--status-consultation-bg)',
     text: 'var(--status-consultation-text)',
+    dot: '#3b7dd8',
     label: 'In Consultation',
+    step: 3,
   },
   completed: {
     bg: 'var(--status-completed-bg)',
     text: 'var(--status-completed-text)',
+    dot: '#2e8b57',
     label: 'Completed',
+    step: 4,
   },
   cancelled: {
     bg: 'var(--status-cancelled-bg)',
     text: 'var(--status-cancelled-text)',
+    dot: '#c8453b',
     label: 'Cancelled',
+    step: 0,
   },
 };
 
 function formatDateDDMMYYYY(rawDate) {
   if (!rawDate) return '—';
-  // Handle YYYY-MM-DD directly to avoid timezone shifts
   if (typeof rawDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(rawDate)) {
     const [year, month, day] = rawDate.slice(0, 10).split('-');
     return `${day}/${month}/${year}`;
@@ -52,9 +61,11 @@ export default function AppointmentCard({
   onCancel,
 }) {
   const statusStyle = STATUS_COLOR_MAP[status] || {
-    bg: 'var(--status-cancelled-bg)',
-    text: 'var(--status-cancelled-text)',
+    bg: 'var(--status-booked-bg)',
+    text: '#52565e',
+    dot: '#8a8f98',
     label: status || 'Unknown',
+    step: 0,
   };
 
   return (
@@ -73,8 +84,29 @@ export default function AppointmentCard({
       </div>
 
       <div>
-        <h3 style={{ fontSize: '1.15rem', marginBottom: '0.2rem' }}>{doctorName}</h3>
+        <h3 style={{ fontSize: '1.15rem', marginBottom: '0.15rem' }}>{doctorName}</h3>
       </div>
+
+      {status !== 'cancelled' ? (
+        <div className="stepper" aria-label="Appointment progress">
+          {[1, 2, 3, 4].map((idx) => (
+            <span
+              key={idx}
+              className={`step-dot ${statusStyle.step >= idx ? 'done' : ''}`}
+            />
+          ))}
+        </div>
+      ) : (
+        <div
+          style={{
+            fontSize: '0.8rem',
+            fontWeight: 600,
+            color: 'var(--status-cancelled-text)',
+          }}
+        >
+          Appointment cancelled — slot released
+        </div>
+      )}
 
       <div className="appointment-meta">
         <div>
@@ -97,7 +129,7 @@ export default function AppointmentCard({
 
       <div className="appointment-card-footer">
         <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-          {status === 'booked' ? 'Eligible for cancellation' : 'Status locked'}
+          {status === 'booked' ? 'Can be cancelled' : 'Status finalized'}
         </span>
         {status === 'booked' && (
           <button
