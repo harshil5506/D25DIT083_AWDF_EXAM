@@ -21,8 +21,7 @@ export default function DoctorPanel() {
   const navigate = useNavigate();
 
   const [appointments, setAppointments] = useState([]);
-  const [doctors, setDoctors] = useState([]);
-  const [scopeFilter, setScopeFilter] = useState('all');
+  const [myDoctor, setMyDoctor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -45,23 +44,29 @@ export default function DoctorPanel() {
         }
         const queueData = await queueRes.json();
         if (!queueRes.ok) {
-          throw new Error(queueData.message || 'Unable to load clinic queue.');
+          throw new Error(queueData.message || 'Unable to load your patient queue.');
         }
         setAppointments(Array.isArray(queueData) ? queueData : queueData.appointments || []);
 
         if (doctorsRes.ok) {
           const docData = await doctorsRes.json();
-          setDoctors(Array.isArray(docData) ? docData : docData.doctors || []);
+          const list = docData.doctors || [];
+          const matched = list.find(
+            (d) =>
+              (d.userId && user?.id && d.userId === user.id) ||
+              (user?.name && d.name === user.name)
+          );
+          setMyDoctor(matched || null);
         }
       } catch (err) {
         if (!silent) {
-          setError(err.message || 'Unable to load clinic queue.');
+          setError(err.message || 'Unable to load your patient queue.');
         }
       } finally {
         if (!silent) setLoading(false);
       }
     },
-    [token, logout, navigate]
+    [token, user, logout, navigate]
   );
 
   useEffect(() => {
@@ -99,9 +104,10 @@ export default function DoctorPanel() {
     }
   };
 
-  const toggleAvailability = async (doctorId) => {
+  const toggleMyAvailability = async () => {
+    if (!myDoctor?._id) return;
     try {
-      const res = await fetch(apiUrl(`/api/v1/doctors/${doctorId}`), {
+      const res = await fetch(apiUrl(`/api/v1/doctors/${myDoctor._id}`), {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -109,18 +115,11 @@ export default function DoctorPanel() {
       if (!res.ok) {
         throw new Error(data.message || 'Could not update availability.');
       }
-      setDoctors((prev) =>
-        prev.map((doc) => (doc._id === doctorId ? data.doctor : doc))
-      );
+      setMyDoctor(data.doctor);
     } catch (err) {
-      setError(err.message || 'Could not update doctor availability.');
+      setError(err.message || 'Could not update availability.');
     }
   };
-
-  const visibleAppointments =
-    scopeFilter === 'mine' && user?.name
-      ? appointments.filter((a) => (a.doctorName || a.doctorId?.name) === user.name)
-      : appointments;
 
   return (
     <section>
@@ -129,22 +128,17 @@ export default function DoctorPanel() {
         style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', flexWrap: 'wrap' }}
       >
         <div>
-          <h1>Doctor Queue</h1>
+          <h1>My Patient Queue</h1>
           <p className="page-subtitle">
-            Live clinic queue (auto-refreshes every 5s) — advance appointments through each visit stage.
+            Showing only patients booked with {user?.name || 'you'} (auto-refreshes every 5s).
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <select
-            aria-label="Queue filter"
-            className="form-control"
-            style={{ width: 'auto', minWidth: '200px' }}
-            value={scopeFilter}
-            onChange={(e) => setScopeFilter(e.target.value)}
-          >
-            <option value="all">All Clinic Appointments</option>
-            <option value="mine">My Patients Only</option>
-          </select>
+          {myDoctor && (
+            <button type="button" className="btn btn-outline" onClick={toggleMyAvailability}>
+              {myDoctor.isAvailable ? 'Status: Available (Set Unavailable)' : 'Status: Unavailable (Set Available)'}
+            </button>
+          )}
           <button type="button" className="btn btn-outline" onClick={() => loadQueue(false)}>
             Refresh Queue
           </button>
@@ -159,101 +153,56 @@ export default function DoctorPanel() {
       )}
 
       {!loading && (
-        <>
-          <div className="table-wrap" style={{ marginBottom: '2rem' }}>
-            <table className="queue-table">
-              <thead>
+        <div className="table-wrap">
+          <table className="queue-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Appointment</th>
+                <th>Patient</th>
+                <th>Visit Type</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {appointments.length === 0 ? (
                 <tr>
-                  <th>Date</th>
-                  <th>Time</th>
-                  <th>Appointment</th>
-                  <th>Patient</th>
-                  <th>Doctor</th>
-                  <th>Visit Type</th>
-                  <th>Status</th>
-                  <th>Action</th>
+                  <td colSpan={7} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1.5rem' }}>
+                    No appointments booked with you yet.
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {visibleAppointments.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1.5rem' }}>
-                      No appointments in queue.
-                    </td>
-                  </tr>
-                ) : (
-                  visibleAppointments.map((appt) => {
-                    const action = ACTION_MAP[appt.status];
-                    return (
-                      <tr key={appt._id || appt.appointmentNo}>
-                        <td>{formatDate(appt.date)}</td>
-                        <td>{appt.timeSlot}</td>
-                        <td>{appt.appointmentNo}</td>
-                        <td>{appt.patientName || appt.patientId?.name || 'Patient'}</td>
-                        <td>{appt.doctorName || appt.doctorId?.name || 'Doctor'}</td>
-                        <td style={{ textTransform: 'capitalize' }}>{appt.visitType}</td>
-                        <td>{appt.status}</td>
-                        <td>
-                          {action && (
-                            <button
-                              type="button"
-                              className="btn btn-primary"
-                              style={{ minHeight: '36px', padding: '0.35rem 0.8rem', fontSize: '0.82rem' }}
-                              onClick={() => advanceStatus(appt)}
-                            >
-                              {action.label}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="page-header" style={{ marginBottom: '1rem' }}>
-            <h2 style={{ fontSize: '1.35rem' }}>Doctor Availability</h2>
-            <p className="page-subtitle">
-              Toggle availability (invalidates cached doctor list automatically).
-            </p>
-          </div>
-
-          <div className="table-wrap">
-            <table className="queue-table">
-              <thead>
-                <tr>
-                  <th>Doctor</th>
-                  <th>Specialization</th>
-                  <th>Fee</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {doctors.map((doc) => (
-                  <tr key={doc._id}>
-                    <td>{doc.name}</td>
-                    <td>{doc.specialization}</td>
-                    <td>₹{doc.consultationFee}</td>
-                    <td>{doc.isAvailable ? 'Available' : 'Unavailable'}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-outline"
-                        style={{ minHeight: '36px', padding: '0.35rem 0.8rem', fontSize: '0.82rem' }}
-                        onClick={() => toggleAvailability(doc._id)}
-                      >
-                        {doc.isAvailable ? 'Set Unavailable' : 'Set Available'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+              ) : (
+                appointments.map((appt) => {
+                  const action = ACTION_MAP[appt.status];
+                  return (
+                    <tr key={appt._id || appt.appointmentNo}>
+                      <td>{formatDate(appt.date)}</td>
+                      <td>{appt.timeSlot}</td>
+                      <td>{appt.appointmentNo}</td>
+                      <td>{appt.patientName || appt.patientId?.name || 'Patient'}</td>
+                      <td style={{ textTransform: 'capitalize' }}>{appt.visitType}</td>
+                      <td>{appt.status}</td>
+                      <td>
+                        {action && (
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            style={{ minHeight: '36px', padding: '0.35rem 0.8rem', fontSize: '0.82rem' }}
+                            onClick={() => advanceStatus(appt)}
+                          >
+                            {action.label}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

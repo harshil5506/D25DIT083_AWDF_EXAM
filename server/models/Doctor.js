@@ -22,6 +22,10 @@ const doctorSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
   },
   { timestamps: true, collection: 'Doctor' }
 );

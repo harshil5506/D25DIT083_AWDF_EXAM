@@ -9,6 +9,7 @@ import MyAppointmentsPage from './pages/MyAppointmentsPage';
 import RegisterPage from './pages/RegisterPage';
 
 const DoctorPanel = lazy(() => import('./pages/DoctorPanel'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
 
 export default function App() {
   return (
@@ -42,6 +43,16 @@ export default function App() {
                   <ProtectedRoute requiredRole="doctor">
                     <Suspense fallback={<div className="alert alert-info">Loading doctor tools…</div>}>
                       <DoctorPanel />
+                    </Suspense>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute requiredRole="admin">
+                    <Suspense fallback={<div className="alert alert-info">Loading admin panel…</div>}>
+                      <AdminPanel />
                     </Suspense>
                   </ProtectedRoute>
                 }

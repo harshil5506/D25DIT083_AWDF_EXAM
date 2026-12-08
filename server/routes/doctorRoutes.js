@@ -31,7 +31,7 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-router.patch('/:id', authGuard, authorize('doctor'), async (req, res, next) => {
+router.patch('/:id', authGuard, authorize('doctor', 'admin'), async (req, res, next) => {
   try {
     const { id } = req.params;
     if (!mongoose.isValidObjectId(id)) {

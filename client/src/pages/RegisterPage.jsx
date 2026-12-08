@@ -45,8 +45,12 @@ export default function RegisterPage() {
         throw new Error(data.message || 'Registration failed.');
       }
 
-      setSuccess(`Account created as ${data.user?.role || role}! Redirecting to sign in...`);
-      setTimeout(() => navigate('/'), 900);
+      const msg =
+        data.user?.doctorStatus === 'pending'
+          ? 'Doctor request submitted! An Admin must approve your account before you get Doctor access. Redirecting to sign in...'
+          : 'Account created! Redirecting to sign in...';
+      setSuccess(msg);
+      setTimeout(() => navigate('/'), 1600);
     } catch (err) {
       setError(err.message || 'Unable to register right now.');
     } finally {
@@ -140,7 +144,7 @@ export default function RegisterPage() {
                 checked={role === 'doctor'}
                 onChange={(e) => setRole(e.target.value)}
               />
-              <span>Doctor</span>
+              <span>Doctor (Requires Admin Approval)</span>
             </label>
           </div>
         </div>

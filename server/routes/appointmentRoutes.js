@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
+const User = require('../models/User');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
 const validateAppointment = require('../middleware/validateAppointment');
@@ -112,7 +113,19 @@ router.get('/my', authGuard, authorize('patient'), async (req, res, next) => {
 
 router.get('/queue', authGuard, authorize('doctor'), async (req, res, next) => {
   try {
-    const appointments = await Appointment.find()
+    const user = await User.findById(req.user.id).select('name').lean();
+    const myDoctors = await Doctor.find({
+      $or: [{ userId: req.user.id }, ...(user?.name ? [{ name: user.name }] : [])],
+    })
+      .select('_id')
+      .lean();
+    const doctorIds = myDoctors.map((d) => d._id);
+
+    if (doctorIds.length === 0) {
+      return res.status(200).json({ success: true, appointments: [] });
+    }
+
+    const appointments = await Appointment.find({ doctorId: { $in: doctorIds } })
       .sort({ date: 1, timeSlot: 1, createdAt: -1 })
       .populate('patientId', 'name email')
       .populate('doctorId', 'name specialization')
@@ -172,7 +185,7 @@ router.patch('/:id/cancel', authGuard, async (req, res, next) => {
   }
 });
 
-router.patch('/:id/status', authGuard, authorize('doctor'), async (req, res, next) => {
+router.patch('/:id/status', authGuard, authorize('doctor', 'admin'), async (req, res, next) => {
   try {
     const { id } = req.params;
     const query = mongoose.isValidObjectId(id) ? { _id: id } : { appointmentNo: id };
@@ -183,6 +196,24 @@ router.patch('/:id/status', authGuard, authorize('doctor'), async (req, res, nex
         success: false,
         message: 'Appointment not found.',
       });
+    }
+
+    if (req.user.role === 'doctor') {
+      const user = await User.findById(req.user.id).select('name').lean();
+      const myDoctors = await Doctor.find({
+        $or: [{ userId: req.user.id }, ...(user?.name ? [{ name: user.name }] : [])],
+      })
+        .select('_id')
+        .lean();
+      const ownsDoctor = myDoctors.some(
+        (d) => d._id.toString() === appointment.doctorId.toString()
+      );
+      if (!ownsDoctor) {
+        return res.status(403).json({
+          success: false,
+          message: 'Forbidden: you can only update your own patients.',
+        });
+      }
     }
 
     const expectedNext = NEXT_STATUS[appointment.status];

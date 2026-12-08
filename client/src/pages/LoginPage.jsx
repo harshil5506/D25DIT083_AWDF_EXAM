@@ -22,7 +22,9 @@ export default function LoginPage() {
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => navigate(role === 'doctor' ? '/doctor' : '/book')}
+          onClick={() =>
+            navigate(role === 'admin' ? '/admin' : role === 'doctor' ? '/doctor' : '/book')
+          }
         >
           Go to Dashboard
         </button>
@@ -59,7 +61,7 @@ export default function LoginPage() {
       });
 
       const userRole = data.user?.role || data.role;
-      navigate(userRole === 'doctor' ? '/doctor' : '/book');
+      navigate(userRole === 'admin' ? '/admin' : userRole === 'doctor' ? '/doctor' : '/book');
     } catch (err) {
       setError(err.message || 'Unable to reach authentication server.');
     } finally {

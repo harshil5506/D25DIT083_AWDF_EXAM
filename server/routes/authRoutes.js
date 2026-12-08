@@ -33,14 +33,17 @@ router.post('/register', async (req, res, next) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const allowedRole = role === 'doctor' ? 'doctor' : 'patient';
+    // Prevent privilege escalation: public registration ALWAYS assigns role 'patient'.
+    // Requests for 'doctor' are recorded as doctorStatus: 'pending' until an Admin approves.
+    const requestedDoctor = role === 'doctor';
 
     const user = await User.create({
       name,
       email,
       password: hashedPassword,
       ...(phone ? { phone } : {}),
-      role: allowedRole,
+      role: 'patient',
+      doctorStatus: requestedDoctor ? 'pending' : 'none',
     });
 
     return res.status(201).json({
@@ -51,6 +54,7 @@ router.post('/register', async (req, res, next) => {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        doctorStatus: user.doctorStatus,
       },
     });
   } catch (err) {
@@ -100,6 +104,7 @@ router.post('/login', async (req, res, next) => {
         email: user.email,
         phone: user.phone,
         role: user.role,
+        doctorStatus: user.doctorStatus,
       },
     });
   } catch (err) {

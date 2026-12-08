@@ -47,18 +47,7 @@ async function seedDatabase() {
   await mongoose.connect(uri);
   console.log('Connected to MongoDB for seeding');
 
-  // 1. Seed Doctors
-  const doctorDocs = {};
-  for (const doc of DOCTORS) {
-    const saved = await Doctor.findOneAndUpdate({ name: doc.name }, doc, {
-      upsert: true,
-      new: true,
-      runValidators: true,
-    });
-    doctorDocs[doc.name] = saved;
-  }
-
-  // 2. Seed Users (patients, doctor, admin)
+  // 1. Seed Users (patients, doctor, pending doctor request, admin)
   const hashedPassword = await bcrypt.hash('password123', 10);
   const usersToSeed = [
     {
@@ -67,6 +56,7 @@ async function seedDatabase() {
       password: hashedPassword,
       phone: '9876543210',
       role: 'patient',
+      doctorStatus: 'none',
     },
     {
       name: 'Priya Nair',
@@ -74,6 +64,7 @@ async function seedDatabase() {
       password: hashedPassword,
       phone: '9876543212',
       role: 'patient',
+      doctorStatus: 'none',
     },
     {
       name: 'Dr. Ananya Mehta',
@@ -81,6 +72,15 @@ async function seedDatabase() {
       password: hashedPassword,
       phone: '9876543211',
       role: 'doctor',
+      doctorStatus: 'approved',
+    },
+    {
+      name: 'Dr. Neha Joshi',
+      email: 'neha@medislot.in',
+      password: hashedPassword,
+      phone: '9876543214',
+      role: 'patient',
+      doctorStatus: 'pending',
     },
     {
       name: 'Clinic Admin',
@@ -88,6 +88,7 @@ async function seedDatabase() {
       password: hashedPassword,
       phone: '9876543213',
       role: 'admin',
+      doctorStatus: 'none',
     },
   ];
 
@@ -99,6 +100,21 @@ async function seedDatabase() {
       runValidators: true,
     });
     userDocs[u.email] = saved;
+  }
+
+  // 2. Seed Doctors (link Dr. Ananya Mehta to her User account)
+  const doctorDocs = {};
+  for (const doc of DOCTORS) {
+    const payload =
+      doc.name === 'Dr. Ananya Mehta'
+        ? { ...doc, userId: userDocs['doctor@medislot.in']._id }
+        : doc;
+    const saved = await Doctor.findOneAndUpdate({ name: doc.name }, payload, {
+      upsert: true,
+      new: true,
+      runValidators: true,
+    });
+    doctorDocs[doc.name] = saved;
   }
 
   // 3. Seed Sample Appointments covering all 5 statuses & both visit types
@@ -165,7 +181,6 @@ async function seedDatabase() {
     },
   ];
 
-  // Clear older demo/verify entries so re-running seed is clean and conflict-free
   await Appointment.deleteMany({ appointmentNo: { $regex: '^MS-DEMO-' } });
   for (const appt of sampleAppointments) {
     await Appointment.findOneAndUpdate(
@@ -182,6 +197,7 @@ async function seedDatabase() {
   console.log('  Patient 1 : patient@medislot.in  (Aarav Sharma)');
   console.log('  Patient 2 : priya@medislot.in    (Priya Nair)');
   console.log('  Doctor    : doctor@medislot.in   (Dr. Ananya Mehta)');
+  console.log('  Pending Dr: neha@medislot.in     (Dr. Neha Joshi - pending admin approval)');
   console.log('  Admin     : admin@medislot.in    (Clinic Admin)\n');
 
   await mongoose.disconnect();
