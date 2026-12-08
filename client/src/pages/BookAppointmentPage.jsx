@@ -14,7 +14,14 @@ export default function BookAppointmentPage() {
   const [doctorsError, setDoctorsError] = useState('');
 
   const [doctorId, setDoctorId] = useState('');
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => {
+    const now = new Date();
+    const pastLastSlot = now.getHours() > 12 || (now.getHours() === 12 && now.getMinutes() >= 30);
+    const target = pastLastSlot ? new Date(now.getTime() + 86400000) : now;
+    return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(
+      target.getDate()
+    ).padStart(2, '0')}`;
+  });
   const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[0]);
   const [visitType, setVisitType] = useState('in-person');
 

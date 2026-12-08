@@ -28,16 +28,6 @@ function validateAppointment(req, res, next) {
     });
   }
 
-  // Compare calendar dates (YYYY-MM-DD) so booking for today is allowed
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const inputDateStr = parsedDate.toISOString().slice(0, 10);
-  if (inputDateStr < todayStr) {
-    return res.status(400).json({
-      success: false,
-      message: 'Appointment date cannot be in the past.',
-    });
-  }
-
   if (!ALLOWED_SLOTS.includes(timeSlot)) {
     return res.status(400).json({
       success: false,
@@ -50,6 +40,32 @@ function validateAppointment(req, res, next) {
       success: false,
       message: 'Invalid visitType. Allowed values: in-person, video.',
     });
+  }
+
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+  const inputDateStr = parsedDate.toISOString().slice(0, 10);
+
+  if (inputDateStr < todayStr) {
+    return res.status(400).json({
+      success: false,
+      message: 'Appointment date cannot be in the past.',
+    });
+  }
+
+  if (inputDateStr === todayStr) {
+    const [slotHour, slotMinute] = timeSlot.split(':').map(Number);
+    const slotMinutes = slotHour * 60 + slotMinute;
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+    if (slotMinutes <= nowMinutes) {
+      return res.status(400).json({
+        success: false,
+        message: `Time slot ${timeSlot} has already passed for today.`,
+      });
+    }
   }
 
   return next();
