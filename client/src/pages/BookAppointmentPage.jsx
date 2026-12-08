@@ -114,7 +114,7 @@ export default function BookAppointmentPage() {
       }
       const data = await res.json();
       if (res.status === 409) {
-        throw new Error('That slot was just taken, please pick another.');
+        throw new Error(data.message || 'That slot was just taken, please pick another.');
       }
       if (!res.ok) {
         throw new Error(data.message || 'Could not book appointment.');

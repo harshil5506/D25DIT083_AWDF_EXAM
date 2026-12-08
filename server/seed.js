@@ -133,7 +133,7 @@ async function seedDatabase() {
       appointmentNo: 'MS-DEMO-1002',
       patientId: userDocs['patient@medislot.in']._id,
       doctorId: doctorDocs['Dr. Rohan Patel']._id,
-      date: utcMidnightOffset(1),
+      date: utcMidnightOffset(3),
       timeSlot: '09:30',
       visitType: 'video',
       fee: 400, // 80% of 500

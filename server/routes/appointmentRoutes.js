@@ -36,6 +36,18 @@ router.post('/', authGuard, authorize('patient'), validateAppointment, async (re
       });
     }
 
+    const patientSameDay = await Appointment.findOne({
+      patientId: req.user.id,
+      date: utcDate,
+      status: { $ne: 'cancelled' },
+    });
+    if (patientSameDay) {
+      return res.status(409).json({
+        success: false,
+        message: 'You already have an active appointment booked on this date.',
+      });
+    }
+
     const existing = await Appointment.findOne({
       doctorId,
       date: utcDate,
