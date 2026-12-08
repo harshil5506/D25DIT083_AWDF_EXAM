@@ -27,6 +27,7 @@ Practical exam repository for **AWDF / ITUE301 (Set B)** (`D25DIT083`). This `RE
 cd server
 cp .env.example .env
 npm install
+npm run seed     # Seeds 3 doctors (1 unavailable) into MongoDB
 npm start        # or: node server.js
 ```
 
@@ -106,6 +107,7 @@ D25DIT083_AWDF_EXAM/
 └── server/
     ├── .env.example
     ├── package.json
+    ├── seed.js
     ├── server.js
     ├── config/
     │   └── db.js
@@ -131,3 +133,4 @@ D25DIT083_AWDF_EXAM/
 - **Task 1**: React component architecture, routing, `AuthContext`, `AppointmentCard`
 - **Task 2**: API consumption (`VITE_API_URL`), client-side filters, `React.lazy` + `Suspense` bundle measurement
 - **Task 3**: Express REST API (8 endpoints), middleware pipeline (`requestLogger`, `authGuard`, `authorize`, `validateAppointment`, 404/error handlers), JWT + bcrypt auth, Richardson Maturity Model analysis
+- **Task 4**: Mongoose schemas (`User`, `Doctor`, `Appointment`), compound indexes, `seed.js`, booking business rules, status transition guards, and DB error mapping (`ValidationError`, `11000`, `CastError`)

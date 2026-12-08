@@ -7,15 +7,37 @@ function notFoundHandler(req, res) {
 
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
-  const statusCode = err.statusCode || (err.name === 'ValidationError' ? 400 : 500);
-  const message =
-    err.code === 11000
-      ? 'Duplicate resource conflict.'
-      : err.message || 'Internal server error.';
+  if (err.name === 'ValidationError') {
+    const errors = Object.values(err.errors).map((e) => e.message);
+    return res.status(400).json({
+      success: false,
+      message: errors[0] || 'Validation failed.',
+      errors,
+    });
+  }
 
+  if (err.code === 11000) {
+    const duplicateField = Object.keys(err.keyValue || {})[0];
+    const message = duplicateField
+      ? `${duplicateField} already exists.`
+      : 'Duplicate resource conflict.';
+    return res.status(409).json({
+      success: false,
+      message,
+    });
+  }
+
+  if (err.name === 'CastError') {
+    return res.status(400).json({
+      success: false,
+      message: `Invalid ${err.path || 'ID'} format.`,
+    });
+  }
+
+  const statusCode = err.statusCode || 500;
   return res.status(statusCode).json({
     success: false,
-    message,
+    message: err.message || 'Internal server error.',
   });
 }
 

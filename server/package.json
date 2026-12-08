@@ -4,7 +4,8 @@
   "description": "MediSlot Clinic Appointment Booking System — Express + MongoDB Backend",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "seed": "node seed.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

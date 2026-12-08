@@ -14,29 +14,29 @@ const NEXT_STATUS = {
   'in-consultation': 'completed',
 };
 
+function toUtcMidnight(dateInput) {
+  const isoDay = new Date(dateInput).toISOString().slice(0, 10);
+  return new Date(`${isoDay}T00:00:00.000Z`);
+}
+
 router.post('/', authGuard, authorize('patient'), validateAppointment, async (req, res, next) => {
   try {
     const { doctorId, date, timeSlot, visitType } = req.body;
-    const normalizedDate = new Date(date).toISOString().slice(0, 10);
+    const utcDate = toUtcMidnight(date);
 
     const doctor = await Doctor.findById(doctorId);
-    if (!doctor) {
-      return res.status(404).json({
-        success: false,
-        message: 'Doctor not found.',
-      });
-    }
-
-    if (!doctor.isAvailable) {
+    if (!doctor || !doctor.isAvailable) {
       return res.status(400).json({
         success: false,
-        message: 'Selected doctor is currently unavailable.',
+        message: !doctor
+          ? 'Selected doctor does not exist.'
+          : 'Selected doctor is currently unavailable.',
       });
     }
 
     const existing = await Appointment.findOne({
       doctorId,
-      date: normalizedDate,
+      date: utcDate,
       timeSlot,
       status: { $ne: 'cancelled' },
     });
@@ -47,20 +47,19 @@ router.post('/', authGuard, authorize('patient'), validateAppointment, async (re
       });
     }
 
+    // Always compute fee on the server, ignoring any client-supplied fee
     const fee =
       visitType === 'video'
         ? Math.round(doctor.consultationFee * 0.8)
         : doctor.consultationFee;
 
-    const appointmentNo = `MS-${Date.now().toString(36).toUpperCase()}-${Math.floor(
-      100 + Math.random() * 900
-    )}`;
+    const appointmentNo = `MS${Date.now()}${Math.floor(100 + Math.random() * 900)}`;
 
     const appointment = await Appointment.create({
       appointmentNo,
       patientId: req.user.id,
       doctorId,
-      date: normalizedDate,
+      date: utcDate,
       timeSlot,
       visitType,
       fee,
@@ -85,8 +84,8 @@ router.post('/', authGuard, authorize('patient'), validateAppointment, async (re
 router.get('/my', authGuard, authorize('patient'), async (req, res, next) => {
   try {
     const appointments = await Appointment.find({ patientId: req.user.id })
-      .populate('doctorId', 'name specialization consultationFee')
-      .sort({ createdAt: -1 })
+      .sort({ date: -1, createdAt: -1 })
+      .populate('doctorId', 'name specialization')
       .lean();
 
     const formatted = appointments.map((appt) => ({
@@ -155,15 +154,19 @@ router.patch('/:id/status', authGuard, authorize('doctor'), async (req, res, nex
       });
     }
 
-    const nextStatus = NEXT_STATUS[appointment.status];
-    if (!nextStatus) {
+    const expectedNext = NEXT_STATUS[appointment.status];
+    const requestedStatus = req.body?.status;
+
+    if (!expectedNext || (requestedStatus && requestedStatus !== expectedNext)) {
       return res.status(400).json({
         success: false,
-        message: `Cannot advance status from "${appointment.status}".`,
+        message: expectedNext
+          ? `Invalid transition from "${appointment.status}". Next allowed status is "${expectedNext}".`
+          : `Cannot advance status from "${appointment.status}".`,
       });
     }
 
-    appointment.status = nextStatus;
+    appointment.status = expectedNext;
     await appointment.save();
 
     return res.status(200).json({
