@@ -104,6 +104,7 @@ In a 3-instance deployment behind a load balancer, in-process `node-cache` becom
 D25DIT083_AWDF_EXAM/
 ├── .env.example
 ├── .gitignore
+├── D25DIT082_SET_B.docx
 ├── README.md
 ├── client/
 │   ├── .env.example
@@ -125,10 +126,12 @@ D25DIT083_AWDF_EXAM/
 │       │   ├── NavBar.jsx
 │       │   └── ProtectedRoute.jsx
 │       └── pages/
+│           ├── AdminPanel.jsx
 │           ├── BookAppointmentPage.jsx
 │           ├── DoctorPanel.jsx
 │           ├── LoginPage.jsx
-│           └── MyAppointmentsPage.jsx
+│           ├── MyAppointmentsPage.jsx
+│           └── RegisterPage.jsx
 └── server/
     ├── .env.example
     ├── package.json
@@ -152,6 +155,7 @@ D25DIT083_AWDF_EXAM/
     │   ├── Doctor.js
     │   └── User.js
     └── routes/
+        ├── adminRoutes.js
         ├── appointmentRoutes.js
         ├── authRoutes.js
         └── doctorRoutes.js
